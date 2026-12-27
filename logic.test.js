@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as L from './logic.js';
+const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+test('counting is right', () => { assert.equal(L.total(Array(12).fill(10)), 300); assert.equal(L.total(Array(21).fill(5)), 150); assert.equal(L.total(Array(20).fill(3)), 60); assert.equal(L.total([10, 3, 4, ...Array(16).fill(0)]), 24); assert.equal(L.frames([10, 10])[0].points, null); });
+const sim = (g, a) => { const h = { ...g, pins: g.pins.map((p) => ({ ...p })), rolls: [], news: [] }; L.roll(h, ...a); while (h.ball) L.step(h, 1 / 120); return h.rolls[0]; };
+const play = (s, wise) => { const g = L.start(rng(s)), r = rng(s + 7); let n = 0; while (!g.done) { let a = [(r() - 0.5) * 8, (r() - 0.5) * 0.2, r()]; if (wise) { let b = -1; for (let i = 0; i < 45; i++) { const q = [(r() - 0.5) * 7, (r() - 0.5) * 0.2, 0.3 + r() * 0.7], v = sim(g, q); if (v > b) { b = v; a = q; } } a[0] += (r() - 0.5) * 0.3; a[1] += (r() - 0.5) * 0.008; } L.roll(g, ...a); while (g.ball) L.step(g, 1 / 120); assert.ok(++n < 22); } return L.total(g.rolls); };
+test('feeling the heavy side beats throwing blindly', () => { let a = 0, b = 0; for (let s = 1; s <= 6; s++) { a += play(s, true) / 6; b += play(s, false) / 6; } console.log(JSON.stringify([a, b])); if (process.env.SHOW) return; assert.ok(a > 120); assert.ok(b < 95); });
